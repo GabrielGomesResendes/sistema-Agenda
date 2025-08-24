@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Sistema da Boleira</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
+  <script defer src="app.js"></script>
+  <style>
+    /* Fundo animado gradiente */
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(270deg, #6a11cb, #2575fc, #ff0080);
+      background-size: 600% 600%;
+      animation: GradientBG 15s ease infinite;
+      color: #fff;
+    }
+    @keyframes GradientBG {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    h1 { text-align: center; margin: 20px 0; }
+    h2 { margin-top: 0; }
+
+    /* Layout cards lado a lado */
+    .container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      justify-content: center;
+      padding: 10px;
+    }
+
+    .card {
+      background: rgba(0,0,0,0.3);
+      padding: 20px;
+      border-radius: 15px;
+      box-shadow: 0 8px 16px rgba(0,0,0,0.3);
+      flex: 1 1 300px;
+      min-width: 280px;
+    }
+
+    form input, form select {
+      margin: 5px 0;
+      padding: 8px;
+      width: 100%;
+      border-radius: 5px;
+      border: none;
+    }
+
+    button {
+      padding: 10px 15px;
+      margin-top: 10px;
+      background: #ff0080;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      width: 100%;
+    }
+    button:hover { background: #6a11cb; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      color: #fff;
+    }
+    th, td {
+      border: 1px solid rgba(255,255,255,0.3);
+      padding: 8px;
+      text-align: left;
+    }
+    th { background: rgba(255,255,255,0.1); }
+
+    /* Scroll horizontal em telas pequenas */
+    table {
+      display: block;
+      overflow-x: auto;
+    }
+
+    /* Responsividade */
+    @media(max-width: 768px) {
+      .container { flex-direction: column; align-items: center; }
+      .card { width: 90%; }
+    }
+
+    /* Abas */
+    .tabs {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .tab-btn {
+      background: rgba(255,255,255,0.2);
+      padding: 10px 20px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .tab-btn.active { background: #ff0080; }
+
+    .tela { display: none; }
+    .tela.active { display: block; }
+  </style>
+</head>
+<body>
+
+  <h1>Sistema da Boleira</h1>
+
+  <!-- Abas -->
+  <div class="tabs">
+    <div class="tab-btn active" data-tela="inicio">Início</div>
+    <div class="tab-btn" data-tela="clientesTela">Clientes</div>
+    <div class="tab-btn" data-tela="produtosTela">Produtos</div>
+    <div class="tab-btn" data-tela="pedidosTela">Pedidos</div>
+  </div>
+
+  <!-- Telas -->
+  <div class="tela active" id="inicio">
+    <div class="card" style="text-align:center;">
+      <h2>Bem-vinda ao Sistema da Boleira!</h2>
+      <p>Gerencie seus clientes, produtos e pedidos de forma simples e rápida.</p>
+      <p>Use as abas acima para navegar pelo sistema.</p>
+    </div>
+  </div>
+
+  <div class="tela" id="clientesTela">
+    <div class="container">
+      <div class="card">
+        <h2>Cadastro de Clientes</h2>
+        <form id="clienteForm">
+          <input type="text" id="nome" placeholder="Nome" required>
+          <input type="text" id="telefone" placeholder="Telefone">
+          <input type="text" id="endereco" placeholder="Endereço">
+          <button type="submit">Cadastrar Cliente</button>
+        </form>
+        <table>
+          <thead><tr><th>Nome</th><th>Telefone</th><th>Endereço</th></tr></thead>
+          <tbody id="clientesTabela"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="tela" id="produtosTela">
+    <div class="container">
+      <div class="card">
+        <h2>Cadastro de Produtos</h2>
+        <form id="produtoForm">
+          <input type="text" id="nomeProduto" placeholder="Nome do Produto" required>
+          <input type="number" step="0.01" id="precoProduto" placeholder="Preço" required>
+          <button type="submit">Cadastrar Produto</button>
+        </form>
+        <table>
+          <thead><tr><th>Produto</th><th>Preço</th></tr></thead>
+          <tbody id="produtosTabela"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="tela" id="pedidosTela">
+    <div class="container">
+      <div class="card">
+        <h2>Cadastro de Pedidos</h2>
+        <form id="pedidoForm">
+          <select id="clienteSelect" required></select>
+          <select id="produtoSelect" required></select>
+          <input type="date" id="dataEntrega" required>
+          <input type="number" step="0.01" id="valorTotal" placeholder="Valor Total" required>
+          <input type="text" id="status" placeholder="Status" value="Pendente" readonly>
+          <button type="submit">Cadastrar Pedido</button>
+        </form>
+        <h3>Pedidos Pendentes</h3>
+        <table>
+          <thead><tr><th>Cliente</th><th>Produto</th><th>Entrega</th><th>Valor</th><th>Status</th><th>Ação</th></tr></thead>
+          <tbody id="pedidosTabela"></tbody>
+        </table>
+        <h3>Histórico de Pedidos</h3>
+        <table>
+          <thead><tr><th>Cliente</th><th>Produto</th><th>Entrega</th><th>Valor</th><th>Status</th></tr></thead>
+          <tbody id="historicoTabela"></tbody>
+        </table>
+        <h3>Faturamento Mensal: R$ <span id="faturamentoMensal">0.00</span></h3>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>
+
+
+
+
+
+
