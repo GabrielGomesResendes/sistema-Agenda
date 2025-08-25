@@ -1,4 +1,3 @@
-// app.js
 document.addEventListener("DOMContentLoaded", () => {
   // 🔗 Conexão Supabase
   const SUPABASE_URL = "https://fzkcpgciszyaqvkvnxov.supabase.co";
@@ -18,6 +17,10 @@ document.addEventListener("DOMContentLoaded", () => {
   const pedidosTabela = document.getElementById("pedidosTabela");
   const historicoTabela = document.getElementById("historicoTabela");
   const faturamentoMensal = document.getElementById("faturamentoMensal");
+
+  const tabelaFaturamento = document.getElementById("tabelaFaturamento");
+  const faturamentoAno = document.getElementById("faturamentoAno");
+  const pedidosAno = document.getElementById("pedidosAno");
 
   let clientesCache = [];
   let produtosCache = [];
@@ -98,14 +101,17 @@ document.addEventListener("DOMContentLoaded", () => {
       const entregue = p.status.toLowerCase() === "entregue";
 
       // Pendentes
-      if (!entregue) {
+      if (p.status.toLowerCase() === "pendente") {
         pedidosTabela.innerHTML += `<tr>
           <td>${cliente ? cliente.nome : '-'}</td>
           <td>${produto ? produto.nome : '-'}</td>
           <td>${p.data_entrega || '-'}</td>
           <td>${p.valor_total || '-'}</td>
           <td>${p.status || '-'}</td>
-          <td><button onclick="marcarEntregue('${p.id}')">Entregar</button></td>
+          <td>
+            <button onclick="marcarEntregue('${p.id}')">Entregar</button>
+            <button onclick="cancelarPedido('${p.id}')">Cancelar</button>
+          </td>
         </tr>`;
       }
 
@@ -144,10 +150,63 @@ document.addEventListener("DOMContentLoaded", () => {
   window.marcarEntregue = async function(id) {
     await supabaseClient.from("pedidos").update({ status: "Entregue" }).eq("id", id);
     carregarPedidos();
+    carregarFaturamento();
+  }
+
+  // ---------- Cancelar pedido ----------
+  window.cancelarPedido = async function(id) {
+    if (confirm("Tem certeza que deseja cancelar este pedido?")) {
+      await supabaseClient.from("pedidos").update({ status: "Cancelado" }).eq("id", id);
+      carregarPedidos();
+      carregarFaturamento();
+    }
+  }
+
+  // ---------- FATURAMENTO POR MÊS ----------
+  async function carregarFaturamento() {
+    const { data, error } = await supabaseClient.from("pedidos").select("*").eq("status", "Entregue");
+    if (error) return console.error(error);
+
+    // Inicializa meses
+    const meses = [
+      "Janeiro","Fevereiro","Março","Abril","Maio","Junho",
+      "Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"
+    ];
+
+    let resumo = Array(12).fill().map(() => ({ total: 0, pedidos: 0 }));
+
+    data.forEach(p => {
+      const dataEntrega = new Date(p.data_entrega);
+      const mes = dataEntrega.getMonth(); // 0 = Jan
+      resumo[mes].total += parseFloat(p.valor_total) || 0;
+      resumo[mes].pedidos += 1;
+    });
+
+    // Montar tabela
+    tabelaFaturamento.innerHTML = "";
+    let totalAno = 0, totalPedidos = 0;
+
+    resumo.forEach((mes, i) => {
+      if (mes.pedidos > 0) {
+        tabelaFaturamento.innerHTML += `
+          <tr>
+            <td>${meses[i]}</td>
+            <td>${mes.total.toFixed(2)}</td>
+            <td>${mes.pedidos}</td>
+          </tr>`;
+        totalAno += mes.total;
+        totalPedidos += mes.pedidos;
+      }
+    });
+
+    faturamentoAno.innerText = totalAno.toFixed(2);
+    pedidosAno.innerText = totalPedidos;
   }
 
   // ---------- Inicializar ----------
   carregarClientes();
   carregarProdutos();
   carregarPedidos();
+  carregarFaturamento();
 });
+
